@@ -1,142 +1,28 @@
-# sqanti3
+# SQANTI3
 
-`sqanti3` packages [SQANTI3](https://github.com/ConesaLab/SQANTI3) for TAFFISH.
+SQANTI3 classifies transcript isoforms from long-read data and reports quality metrics for each isoform.
 
-Package identity:
+> If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
 
-- command: `taf-sqanti3`; kind: `tool`; version: `6.1-r1`
-- image: `ghcr.io/taffish/sqanti3:6.1-r1`
-- native platforms: `linux/amd64`, `linux/arm64`; CPU runtime
-- packaging license: Apache-2.0; upstream license: GPL-3.0-only
+**TAFFISH Tool** · `sqanti3` · `6.1-r1` · [Upstream](https://github.com/ConesaLab/SQANTI3) · [TAFFISH Hub](https://taffish.github.io/en/apps/sqanti3/6.1-r1/)
+
+**[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
 ## Installation
 
-After publication, use `taf update` and `taf install sqanti3`.
-Before publication, use `taf install --from .` in this app directory.
+New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
 
-## What This App Packages
-
-The unmodified official v6.1 source (commit
-`589dfd41e84b6e73ef27cf20d7a823131e02465f`) is installed with Conda
-dependencies. Bioconda's SQANTI3 package was still 6.0.2 when this update
-started, so it is not used as the application payload.
-The source archive SHA256 is
-`f5a58b4a4ac395c1217c71a2e693157b698b59910d9ae061dcfa1badc433abe2`.
-
-No upstream algorithm is patched. The upstream x86-named gtfToGenePred path
-is linked to the architecture-native UCSC binary. The separate
-`sqanti3-resources` packaging helper manages optional evidence files, not
-scientific analysis or species selection.
-
-## Scope and Container Contents
-
-- `sqanti3`: YAML orchestration (`all`, `qc`, `filter`, `rescue`, `init`).
-- `sqanti3_qc.py`: GTF or FASTA/FASTQ correction, classification and QC.
-- `sqanti3_filter.py`: rules-based and machine-learning filtering.
-- `sqanti3_rescue.py`: automatic/full rescue, evidence checking and requantification.
-- `sqanti3_reads.py`: multisample aggregation, upstream PDF and interactive HTML.
-- minimap2, GMAP, deSALT and uLTRA: long-read alignment options.
-- STAR, kallisto, samtools and seqtk: short-read and sequence helpers.
-- gffread, gtftools, bedtools and native gtfToGenePred: annotation/interval helpers.
-- TD2 1.1.0, PSAURON 1.1.3 and CPU PyTorch 2.5.1: ORF prediction/scoring.
-- Python, R, Plotly and Pandoc: upstream analysis and report dependencies.
-- IsoAnnotLite and the small bundled human/mouse TUSCO panels are retained.
-
-No production genome, annotation, GMAP index, CAGE/polyA/phyloP collection or
-sequencing study is bundled. GPU execution is not provided.
-The companion tappAS is an independent downstream Java GUI consuming
-IsoAnnotLite output, not a component of this CLI image; install it separately
-from [tappAS](https://app.tappas.org/overview/). SQANTI3's own static reports
-are included. No browser server or exposed port is required.
-This is a deliberate application boundary: tappAS adds its own Java desktop,
-SQLite project lifecycle, R analysis and separately managed annotations. Its
-published hardware requirements include 8 GB RAM and 20 GB free workspace;
-bundling that GUI requires a separate desktop/session and data-governance review.
-The CLI package does not claim to validate the tappAS GUI.
-
-## Usage
+Container platforms: `linux/amd64`, `linux/arm64`.
 
 ```sh
-taf-sqanti3 --help
-taf-sqanti3 -- --help
-taf-sqanti3 sqanti3_qc.py --help
-taf-sqanti3 sqanti3_qc.py --isoforms collapsed.gtf --refGTF reference.gtf --refFasta genome.fa --dir qc-out --output sample --cpus 8 --report html
-taf-sqanti3 sqanti3_filter.py rules --sqanti_class qc-out/sample_classification.txt --filter_gtf qc-out/sample_corrected.gtf --dir filter-out --output sample
-taf-sqanti3 sqanti3_filter.py ml --sqanti_class qc-out/sample_classification.txt --dir ml-out --output sample --cpus 8
-taf-sqanti3 sqanti3 init --config sqanti3_config.yaml
-taf-sqanti3 sqanti3 all --config sqanti3_config.yaml --dry-run
+taf update
+taf install sqanti3 6.1-r1
 ```
 
-For sequence input, use `--isoforms transcripts.fa --fasta --aligner_choice minimap2`
-with matching reference GTF/FASTA. Add `--include_ORF` to request TD2 prediction.
-Upstream recommends collapsed GTF input. Do not add an `exec` command or another
-entrypoint: ordinary explicit executable names use TAFFISH automatic command mode.
-Use `taf-sqanti3 sqanti3 qc ...`, not `taf-sqanti3 qc ...`.
-For a value containing spaces, TAFFISH 0.11.0 needs literal quotes preserved
-inside the argument, for example `--output "'report with spaces'"` for reads.
-Ordinary shell quoting alone is not the tested wrapper syntax.
-The YAML wrapper can ask for confirmation for disabled sections; prefer direct
-module commands in unattended jobs.
+## Data and Databases
 
-### Version 6.1 changes affecting use
-
-Rescue now runs requantification by default and needs `--counts`.
-Its default evidence check can also require counts; `--skip_requant` alone does
-not disable that check. To intentionally perform neither operation:
-
-```sh
-taf-sqanti3 sqanti3_rescue.py --filter_class filter-out/sample_RulesFilter_classification.txt --refGTF reference.gtf --refFasta genome.fa --corrected_isoforms_fasta qc-out/sample_corrected.fasta --filtered_isoforms_gtf filter-out/sample.filtered.gtf --strategy rules --mode automatic --skip_requant --skip_evidence_check --dir rescue-out --output sample --cpus 8
-```
-
-These switches change the analysis and are not automatic packaging defaults.
-Read upstream help before choosing them. QC adds count-design/prevalence controls
-and minimum-intron information. SQANTI-reads has its own version `1.1.0`.
-
-```sh
-taf-sqanti3 sqanti3_reads.py --design design.csv --sqanti_dirs sqanti-output-root --refGTF reference.gtf --output reads-out --prefix sample --report both --cpus 8 --jobs 1
-```
-
-Open the resulting HTML in a local browser and the PDF in a PDF reader.
-They are upstream-generated reports, not TAFFISH-recalculated results.
-The native PDF summary table can have crowded long column headings; use the
-HTML and accompanying CSV/JSON for readable labels and exact values.
-The upstream rules-filter R report fails when no gene is wholly classified as
-an artifact (`all_artifacts_TRUE` is absent). For such input, explicitly add
-`--skip_report`; do not alter filtering rules merely to make the report render.
-Filtering tables remain the primary results. This upstream boundary is retained,
-not silently patched by the package.
-
-## Inputs and Output Notes
-
-Reference FASTA, annotation, BED tracks and aligned evidence must share assembly
-and sequence naming. Pre-create FASTA/BAM indexes before making inputs read-only.
-Use writable explicit output directories; references and shared resources are
-not output directories. Short-read/BAM/count inputs and derived indexes remain
-project inputs, not automatically downloaded resources.
-
-QC writes classification/junction tables, corrected GTF/FASTA, parameters,
-logs and requested reports. Filter writes its classification, passing IDs and
-optional filtered sequence/annotation files. Rescue and reads use their own
-output directories. Intermediate aligner, ORF and TUSCO outputs depend on options.
-
-## Backend Usage and Capability Matrix
-
-All ordinary commands have the same interface:
-
-```sh
-TAFFISH_CONTAINER_BACKEND=docker taf-sqanti3 sqanti3_qc.py --help
-TAFFISH_CONTAINER_BACKEND=podman taf-sqanti3 sqanti3_qc.py --help
-TAFFISH_CONTAINER_BACKEND=apptainer taf-sqanti3 sqanti3_qc.py --help
-```
-
-Docker uses the invoking UID/GID; Podman uses keep-id; Apptainer uses the caller.
-Report generation is headless on all three backends; view completed files on
-the host. The native platform/backend validation record is in Testing below.
-ARM64 Linux Apptainer is not separately validated; this is not a claim of
-six native platform/backend combinations. GPU is unsupported on all backends;
-use the packaged CPU path.
-
-## Resources, Databases, and Platform
+<details>
+<summary>Resources, Databases, and Platform</summary>
 
 The smallest reusable unit is an explicitly selected, versioned plain-text
 evidence member, not an entire mutable catalog. Supported helper kinds are
@@ -213,7 +99,7 @@ Missing ROOT.json over an existing members tree is not treated as a new store.
 Only first-install initialization and uncommitted partials can resume without
 a completed member; they are never accepted by discovery as a usable library.
 
-### Administrator-once / read-only user reuse
+#### Administrator-once / read-only user reuse
 
 An administrator can pre-create
 `/usr/local/share/taffish/resources/sqanti3` or
@@ -237,7 +123,7 @@ Upstream options still require explicit member paths, for example
 `--CAGE_peak /sqanti3-resources/members/selected-cage/selected-version/peaks.bed`.
 An empty root or merely downloaded partial is not a verified usable store.
 
-### Three-backend manual fallback
+#### Three-backend manual fallback
 
 For an already verified store, disable discovery and bind it explicitly.
 Use shell-safe absolute paths without whitespace, colon, comma or glob characters
@@ -254,7 +140,184 @@ For manual installation, bind the pre-created writable store to
 `install` command. Do not write into the image's installation tree.
 Use the install-root variable when possible; it handles all three backends.
 
-## Runtime and Reproducibility Boundaries
+</details>
+
+## Quick Start
+
+Use `collapsed.gtf`, `reference.gtf` and `genome.fa` for the same assembly. Choose a new output directory.
+
+```sh
+taf-sqanti3-v6.1-r1 sqanti3_qc.py --isoforms collapsed.gtf --refGTF reference.gtf --refFasta genome.fa --dir qc-out --output sample --cpus 8 --report html
+```
+
+Start with `qc-out/sample_classification.txt` and the HTML report in `qc-out/`.
+
+## Usage
+
+```sh
+taf-sqanti3 --help
+taf-sqanti3 -- --help
+taf-sqanti3 sqanti3_qc.py --help
+taf-sqanti3 sqanti3_qc.py --isoforms collapsed.gtf --refGTF reference.gtf --refFasta genome.fa --dir qc-out --output sample --cpus 8 --report html
+taf-sqanti3 sqanti3_filter.py rules --sqanti_class qc-out/sample_classification.txt --filter_gtf qc-out/sample_corrected.gtf --dir filter-out --output sample
+taf-sqanti3 sqanti3_filter.py ml --sqanti_class qc-out/sample_classification.txt --dir ml-out --output sample --cpus 8
+taf-sqanti3 sqanti3 init --config sqanti3_config.yaml
+taf-sqanti3 sqanti3 all --config sqanti3_config.yaml --dry-run
+```
+
+For sequence input, use `--isoforms transcripts.fa --fasta --aligner_choice minimap2`
+with matching reference GTF/FASTA. Add `--include_ORF` to request TD2 prediction.
+Upstream recommends collapsed GTF input. Do not add an `exec` command or another
+entrypoint: ordinary explicit executable names use TAFFISH automatic command mode.
+Use `taf-sqanti3 sqanti3 qc ...`, not `taf-sqanti3 qc ...`.
+For a value containing spaces, TAFFISH 0.11.0 needs literal quotes preserved
+inside the argument, for example `--output "'report with spaces'"` for reads.
+Ordinary shell quoting alone is not the tested wrapper syntax.
+The YAML wrapper can ask for confirmation for disabled sections; prefer direct
+module commands in unattended jobs.
+
+#### Version 6.1 changes affecting use
+
+Rescue now runs requantification by default and needs `--counts`.
+Its default evidence check can also require counts; `--skip_requant` alone does
+not disable that check. To intentionally perform neither operation:
+
+```sh
+taf-sqanti3 sqanti3_rescue.py --filter_class filter-out/sample_RulesFilter_classification.txt --refGTF reference.gtf --refFasta genome.fa --corrected_isoforms_fasta qc-out/sample_corrected.fasta --filtered_isoforms_gtf filter-out/sample.filtered.gtf --strategy rules --mode automatic --skip_requant --skip_evidence_check --dir rescue-out --output sample --cpus 8
+```
+
+These switches change the analysis and are not automatic packaging defaults.
+Read upstream help before choosing them. QC adds count-design/prevalence controls
+and minimum-intron information. SQANTI-reads has its own version `1.1.0`.
+
+```sh
+taf-sqanti3 sqanti3_reads.py --design design.csv --sqanti_dirs sqanti-output-root --refGTF reference.gtf --output reads-out --prefix sample --report both --cpus 8 --jobs 1
+```
+
+Open the resulting HTML in a local browser and the PDF in a PDF reader.
+They are upstream-generated reports, not TAFFISH-recalculated results.
+The native PDF summary table can have crowded long column headings; use the
+HTML and accompanying CSV/JSON for readable labels and exact values.
+The upstream rules-filter R report fails when no gene is wholly classified as
+an artifact (`all_artifacts_TRUE` is absent). For such input, explicitly add
+`--skip_report`; do not alter filtering rules merely to make the report render.
+Filtering tables remain the primary results. This upstream boundary is retained,
+not silently patched by the package.
+
+### Backend Usage and Capability Matrix
+
+All ordinary commands have the same interface:
+
+```sh
+TAFFISH_CONTAINER_BACKEND=docker taf-sqanti3 sqanti3_qc.py --help
+TAFFISH_CONTAINER_BACKEND=podman taf-sqanti3 sqanti3_qc.py --help
+TAFFISH_CONTAINER_BACKEND=apptainer taf-sqanti3 sqanti3_qc.py --help
+```
+
+Docker uses the invoking UID/GID; Podman uses keep-id; Apptainer uses the caller.
+Report generation is headless on all three backends; view completed files on
+the host. The native platform/backend validation record is in Testing below.
+ARM64 Linux Apptainer is not separately validated; this is not a claim of
+six native platform/backend combinations. GPU is unsupported on all backends;
+use the packaged CPU path.
+
+### TAFFISH help
+
+```sh
+taf-sqanti3-v6.1-r1 --help
+```
+
+See [this release on TAFFISH Hub](https://taffish.github.io/en/apps/sqanti3/6.1-r1/) for the original help and, where available, structured guides, parameters and command previews.
+
+## Inputs and Outputs
+
+### Inputs and Output Notes
+
+Reference FASTA, annotation, BED tracks and aligned evidence must share assembly
+and sequence naming. Pre-create FASTA/BAM indexes before making inputs read-only.
+Use writable explicit output directories; references and shared resources are
+not output directories. Short-read/BAM/count inputs and derived indexes remain
+project inputs, not automatically downloaded resources.
+
+QC writes classification/junction tables, corrected GTF/FASTA, parameters,
+logs and requested reports. Filter writes its classification, passing IDs and
+optional filtered sequence/annotation files. Rescue and reads use their own
+output directories. Intermediate aligner, ORF and TUSCO outputs depend on options.
+
+## Technical Details
+
+Release: [v6.1-r1](https://github.com/taffish/sqanti3/tree/v6.1-r1) · [Package manifest](https://github.com/taffish/sqanti3/blob/439351bc1de76afb48f0d2f9f25b07ecb09de3fb/taffish.toml) · Image: `ghcr.io/taffish/sqanti3:6.1-r1`
+
+<details>
+<summary>Package overview</summary>
+
+`sqanti3` packages [SQANTI3](https://github.com/ConesaLab/SQANTI3) for TAFFISH.
+
+Package identity:
+
+- command: `taf-sqanti3`; kind: `tool`; version: `6.1-r1`
+- image: `ghcr.io/taffish/sqanti3:6.1-r1`
+- native platforms: `linux/amd64`, `linux/arm64`; CPU runtime
+- packaging license: Apache-2.0; upstream license: GPL-3.0-only
+
+</details>
+
+<details>
+<summary>Installation notes and alternatives</summary>
+
+Run `taf update` and `taf install sqanti3`.
+For a local checkout, use `taf install --from .` in this app directory.
+
+</details>
+
+<details>
+<summary>What This App Packages</summary>
+
+The unmodified official v6.1 source (commit
+`589dfd41e84b6e73ef27cf20d7a823131e02465f`) is installed with Conda
+dependencies. Bioconda's SQANTI3 package was still 6.0.2 when this update
+started, so it is not used as the application payload.
+The source archive SHA256 is
+`f5a58b4a4ac395c1217c71a2e693157b698b59910d9ae061dcfa1badc433abe2`.
+
+No upstream algorithm is patched. The upstream x86-named gtfToGenePred path
+is linked to the architecture-native UCSC binary. The separate
+`sqanti3-resources` packaging helper manages optional evidence files, not
+scientific analysis or species selection.
+
+</details>
+
+<details>
+<summary>Scope and Container Contents</summary>
+
+- `sqanti3`: YAML orchestration (`all`, `qc`, `filter`, `rescue`, `init`).
+- `sqanti3_qc.py`: GTF or FASTA/FASTQ correction, classification and QC.
+- `sqanti3_filter.py`: rules-based and machine-learning filtering.
+- `sqanti3_rescue.py`: automatic/full rescue, evidence checking and requantification.
+- `sqanti3_reads.py`: multisample aggregation, upstream PDF and interactive HTML.
+- minimap2, GMAP, deSALT and uLTRA: long-read alignment options.
+- STAR, kallisto, samtools and seqtk: short-read and sequence helpers.
+- gffread, gtftools, bedtools and native gtfToGenePred: annotation/interval helpers.
+- TD2 1.1.0, PSAURON 1.1.3 and CPU PyTorch 2.5.1: ORF prediction/scoring.
+- Python, R, Plotly and Pandoc: upstream analysis and report dependencies.
+- IsoAnnotLite and the small bundled human/mouse TUSCO panels are retained.
+
+No production genome, annotation, GMAP index, CAGE/polyA/phyloP collection or
+sequencing study is bundled. GPU execution is not provided.
+The companion tappAS is an independent downstream Java GUI consuming
+IsoAnnotLite output, not a component of this CLI image; install it separately
+from [tappAS](https://app.tappas.org/overview/). SQANTI3's own static reports
+are included. No browser server or exposed port is required.
+This is a deliberate application boundary: tappAS adds its own Java desktop,
+SQLite project lifecycle, R analysis and separately managed annotations. Its
+published hardware requirements include 8 GB RAM and 20 GB free workspace;
+bundling that GUI requires a separate desktop/session and data-governance review.
+The CLI package does not claim to validate the tappAS GUI.
+
+</details>
+
+<details>
+<summary>Runtime and Reproducibility Boundaries</summary>
 
 The image pins official application source and critical dependency identities.
 ARM64 uses R 4.4.2 and amd64 uses R 4.4.3, both with Bioconductor 3.20;
@@ -278,24 +341,10 @@ the same image-contained model. External evidence uses the separate store above.
 No production study, whole-catalog biological compatibility, GPU performance
 or all optional aligner/ML/rescue combinations are certified by packaging smoke.
 
-## Troubleshooting
+</details>
 
-- Missing evidence: explicitly select/install a member, or omit the corresponding
-  optional upstream analysis option. The helper does not choose evidence for you.
-- Invalid resource root: run `sqanti3-resources verify`, restore matching bytes
-  and read/traverse permissions, or select another verified root. Do not edit READY.
-  Installing a different member or using `--restart` does not bypass this check.
-- Interrupted/corrupt partial: rerun the same install; use `--restart` only to
-  discard that uncommitted payload. Installed members are immutable.
-- Rescue asks for counts: supply the proper count matrix, or deliberately choose
-  both skip switches if you intend to skip both operations.
-- Failures on large datasets: check output space, RAM, CPUs, assembly/name
-  compatibility and upstream logs before changing scientific parameters.
-- R startup can mention an unavailable `otelsdk`. It is an optional `Suggests`
-  dependency of `otel` 0.2.0, not a required SQANTI3 analysis dependency;
-  required R imports and the tested offline reports pass without it.
-
-## Testing
+<details>
+<summary>Testing</summary>
 
 Runtime validation below covers the repaired 6.1-r1 candidate on 2026-10-21–22.
 
@@ -332,7 +381,30 @@ Runtime validation below covers the repaired 6.1-r1 candidate on 2026-10-21–22
   all six architecture/backend combinations; no backend exception is assumed.
 - These are pre-publication packaging checks, not a formal biological study.
 
+</details>
+
+## Troubleshooting
+
+- Missing evidence: explicitly select/install a member, or omit the corresponding
+  optional upstream analysis option. The helper does not choose evidence for you.
+- Invalid resource root: run `sqanti3-resources verify`, restore matching bytes
+  and read/traverse permissions, or select another verified root. Do not edit READY.
+  Installing a different member or using `--restart` does not bypass this check.
+- Interrupted/corrupt partial: rerun the same install; use `--restart` only to
+  discard that uncommitted payload. Installed members are immutable.
+- Rescue asks for counts: supply the proper count matrix, or deliberately choose
+  both skip switches if you intend to skip both operations.
+- Failures on large datasets: check output space, RAM, CPUs, assembly/name
+  compatibility and upstream logs before changing scientific parameters.
+- R startup can mention an unavailable `otelsdk`. It is an optional `Suggests`
+  dependency of `otel` 0.2.0, not a required SQANTI3 analysis dependency;
+  required R imports and the tested offline reports pass without it.
+
 ## License and Citation
+
+TAFFISH packaging: `Apache-2.0`.
+
+Upstream license information: GPL-3.0-only.
 
 TAFFISH packaging is Apache-2.0; SQANTI3 is GPL-3.0-only. Upstream documentation
 and license files are retained in the image. Dependencies, models and external
@@ -341,3 +413,7 @@ license acknowledgement and does not grant redistribution rights.
 
 Cite Pardo-Palacios FJ et al., Nature Methods (2024),
 [doi:10.1038/s41592-024-02229-2](https://doi.org/10.1038/s41592-024-02229-2).
+
+### Citing TAFFISH
+
+Han K et al. [TAFFISH: shell-native command-level reproducibility for bioinformatics](https://doi.org/10.1093/bioinformatics/btag825). *Bioinformatics*. 2026;42(12):btag825.
