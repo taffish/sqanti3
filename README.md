@@ -8,6 +8,19 @@ SQANTI3 classifies transcript isoforms from long-read data and reports quality m
 
 **[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
+## What's Included
+
+**SQANTI3 6.1** provides `sqanti3` for YAML-based runs. Select a script by name after the TAFFISH launcher for an individual task.
+
+- **Transcript analysis** includes `sqanti3_qc.py`, `sqanti3_filter.py` and `sqanti3_rescue.py`. For multisample reports, `sqanti3_reads.py` provides SQANTI-reads 1.1.0.
+- **Alignment and annotation** tools include `gmap`, `minimap2`, `STAR`, `samtools`, `gffread`, `gtfToGenePred`, `gtftools` and `bedtools`.
+- **Coding potential** tools include `TD2.LongOrfs`, `TD2.Predict` and the bundled PSAURON 1.1.3 model.
+- **Other tools** include `deSALT`, `uLTRA`, `kallisto` and `seqtk`. IsoAnnotLite is included.
+
+The CPU image includes small human and mouse TUSCO panels. Supply reference genomes and annotations separately. `sqanti3-resources` manages optional evidence files and requires explicit permission and license acceptance for downloads. The tappAS desktop is separate.
+
+The rules-filter R report can fail when no gene is classified entirely as an artifact.
+
 ## Installation
 
 New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
