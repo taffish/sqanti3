@@ -2,9 +2,14 @@
 
 SQANTI3 classifies transcript isoforms from long-read data and reports quality metrics for each isoform.
 
-> If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
+SQANTI3 is developed by the [SQANTI3 project](https://github.com/ConesaLab/SQANTI3). [TAFFISH](https://taffish.com) maintains this package and its container images.
 
-**TAFFISH Tool** · `sqanti3` · `6.1-r1` · [Upstream](https://github.com/ConesaLab/SQANTI3) · [TAFFISH Hub](https://taffish.github.io/en/apps/sqanti3/6.1-r1/)
+> If you find TAFFISH useful in your research, please [cite our paper](https://doi.org/10.1093/bioinformatics/btag825).
+
+**TAFFISH Tool** · `sqanti3` · `6.1-r1`
+
+📖 **Documentation** — Find installation instructions and package help on [TAFFISH Hub](https://taffish.github.io/en/apps/sqanti3/6.1-r1/).\
+📦 **Container images** — Available on [Docker Hub](https://hub.docker.com/r/taffish/sqanti3) and [GHCR](https://github.com/taffish/sqanti3/pkgs/container/sqanti3).
 
 **[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
